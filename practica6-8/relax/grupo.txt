@@ -1,0 +1,189 @@
+group: SegurosAuto_BCNF
+description: Muestra normalizada (BCNF) del Sistema de Seguros de Auto - Practica 6-8 ESCOM
+
+CODIGO_POSTAL = {
+    codigo_postal:string, ciudad:string
+    '04966', 'Franklin'
+    '33511', 'Hillsborough'
+    '75605', 'Gregg'
+    '84319', 'Cache'
+    '84321', 'Cache'
+}
+
+CATALOGO_MODELO = {
+    modelo:string, marca:string
+    'CBR500R', 'Honda'
+    'Civic', 'Honda'
+    'Corolla', 'Toyota'
+    'Cruze', 'Chevrolet'
+    'Elantra', 'Hyundai'
+    'Focus', 'Ford'
+    'Jetta', 'Volkswagen'
+    'Mazda3', 'Mazda'
+    'Sentra', 'Nissan'
+    'YZF-R3', 'Yamaha'
+}
+
+COBERTURA = {
+    ID_COBERTURA:number, descripcion:string, suma_asegurada_max:number
+    1, 'Daños Materiales', 250000.00
+    2, 'Responsabilidad Civil', 500000.00
+    3, 'Gastos Médicos Ocupantes', 100000.00
+}
+
+ACCIDENTE = {
+    ID_ACCIDENTE:number, fecha:string, lugar:string, descripcion_hechos:string
+    1, '2020-02-12 08:00:00', 'Cache, Utah', 'Accidente vial FARS case 202002121240'
+    2, '2020-02-12 08:00:00', 'Cache, Utah', 'Accidente vial FARS case 202002121240'
+    3, '2020-02-12 13:00:00', 'UNKNOWN, UNKNOWN', 'Accidente vial FARS case 202002121849'
+    4, '2020-02-12 13:00:00', 'Hillsborough, Florida', 'Accidente vial FARS case 202002121849'
+    5, '2020-02-12 17:00:00', 'Franklin, Maine', 'Accidente vial FARS case 202002123576'
+    6, '2020-02-12 17:00:00', 'Franklin, Maine', 'Accidente vial FARS case 202002123576'
+    7, '2020-02-12 09:00:00', 'Gregg, Texas', 'Accidente vial FARS case 202002125582'
+    8, '2020-02-12 09:00:00', 'Rusk, Texas', 'Accidente vial FARS case 202002125582'
+    9, '2020-02-12 09:00:00', 'Rusk, Texas', 'Accidente vial FARS case 202002125582'
+    10, '2020-02-12 09:00:00', 'Gregg, Texas', 'Accidente vial FARS case 202002125582'
+}
+
+TALLER = {
+    RFC_TALLER:string, nombre:string, especialidad:string
+    'TALL900101ABC', 'Taller Mecánico El Águila', 'HOJALATERIA'
+    'TALL950202XYZ', 'Servicio Automotriz Rápido', 'GENERAL'
+    'TALL880303DEF', 'MotoServicio Especializado', 'MOTOCICLETAS'
+}
+
+REPARACION = {
+    FOLIO_REPARACION:string, descripcion:string, costo_estimado:number
+    'REP-001', 'Reparación de carrocería y pintura', 12000.00
+    'REP-002', 'Cambio de suspensión delantera', 8500.00
+    'REP-003', 'Alineación y balanceo', 1500.00
+}
+
+CLIENTE = {
+    ID_CLIENTE:number, rfc:string, nombre:string, codigo_postal:string, calle:string, numero_exterior:string, colonia:string
+    1, 'HEAA800101HDF', 'Juan Pérez', '84319', 'Av. Principal', '100', 'Centro'
+    2, 'MARM850202DF1', 'María Rodríguez', '84321', 'Calle Secundaria', '204', 'Norte'
+    3, 'GARE900303XYZ', 'Ernesto García', '33511', 'Blvd. Los Pinos', '500', 'Florida'
+    4, 'LOPE750404ABC', 'Patricia López', '04966', 'Main St.', '12', 'Maine'
+    5, 'HERG700505DEF', 'Guillermo Hernández', '75605', 'Texas Ave.', '777', 'Sur'
+}
+
+CLIENTE_TELEFONO = {
+    ID_CLIENTE:number, telefono:string
+    1, '5500000001'
+    2, '5500000002'
+    3, '5500000003'
+    4, '5500000004'
+    5, '5500000005'
+    1, '5600000001'
+    2, '5600000002'
+    3, '5600000003'
+}
+
+POLIZA = {
+    NUM_POLIZA:string, ID_CLIENTE:number, fecha_inicio:string, fecha_fin:string, prima_total:number
+    'POL-2020-001', 1, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 12500.00
+    'POL-2020-002', 2, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 12500.00
+    'POL-2020-003', 3, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 12500.00
+    'POL-2020-004', 4, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 12500.00
+    'POL-2020-005', 5, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 12500.00
+}
+
+POLIZA_COBERTURA = {
+    NUM_POLIZA:string, ID_COBERTURA:number
+    'POL-2020-001', 1
+    'POL-2020-001', 2
+    'POL-2020-001', 3
+    'POL-2020-002', 1
+    'POL-2020-003', 1
+    'POL-2020-004', 1
+    'POL-2020-005', 1
+}
+
+VEHICULO = {
+    MATRICULA:string, tipo_vehiculo:string, modelo:string, anio:number
+    'ABC-12-34', 'AUTOMOVIL', 'Corolla', 2018
+    'XYZ-56-78', 'AUTOMOVIL', 'Civic', 2007
+    'DEF-90-12', 'AUTOMOVIL', 'Focus', 2018
+    'GHI-34-56', 'AUTOMOVIL', 'Cruze', 2004
+    'JKL-78-90', 'MOTOCICLETA', 'YZF-R3', 2016
+    'MNO-12-34', 'AUTOMOVIL', 'Sentra', 2016
+    'PQR-56-78', 'AUTOMOVIL', 'Mazda3', 2005
+    'STU-90-12', 'AUTOMOVIL', 'Jetta', 2015
+    'VWX-34-56', 'AUTOMOVIL', 'Elantra', 2019
+    'YZA-78-90', 'MOTOCICLETA', 'CBR500R', 2020
+}
+
+AUTOMOVIL = {
+    MATRICULA:string, num_puertas:number, tipo_transmision:string
+    'ABC-12-34', 4, 'AUTOMATICA'
+    'XYZ-56-78', 4, 'AUTOMATICA'
+    'DEF-90-12', 4, 'AUTOMATICA'
+    'GHI-34-56', 4, 'AUTOMATICA'
+    'MNO-12-34', 4, 'AUTOMATICA'
+    'PQR-56-78', 4, 'AUTOMATICA'
+    'STU-90-12', 4, 'AUTOMATICA'
+    'VWX-34-56', 4, 'AUTOMATICA'
+}
+
+MOTOCICLETA = {
+    MATRICULA:string, cilindrada_cc:number, tipo_manillar:string
+    'JKL-78-90', 300, 'DEPORTIVO'
+    'YZA-78-90', 300, 'DEPORTIVO'
+}
+
+VEHICULO_ACCIDENTE = {
+    MATRICULA:string, ID_ACCIDENTE:number
+    'ABC-12-34', 1
+    'XYZ-56-78', 2
+    'DEF-90-12', 3
+    'GHI-34-56', 4
+    'JKL-78-90', 5
+    'MNO-12-34', 6
+    'PQR-56-78', 7
+    'STU-90-12', 8
+    'VWX-34-56', 9
+    'YZA-78-90', 10
+}
+
+REPARA = {
+    MATRICULA:string, RFC_TALLER:string, FOLIO_REPARACION:string, fecha_ingreso:string
+    'ABC-12-34', 'TALL900101ABC', 'REP-001', '2026-11-29 03:22:05.04452'
+    'ABC-12-34', 'TALL950202XYZ', 'REP-001', '2026-11-29 03:22:05.04452'
+    'XYZ-56-78', 'TALL900101ABC', 'REP-001', '2026-11-29 03:22:05.04452'
+    'XYZ-56-78', 'TALL950202XYZ', 'REP-001', '2026-11-29 03:22:05.04452'
+    'DEF-90-12', 'TALL900101ABC', 'REP-001', '2026-11-29 03:22:05.04452'
+    'DEF-90-12', 'TALL950202XYZ', 'REP-001', '2026-11-29 03:22:05.04452'
+    'GHI-34-56', 'TALL900101ABC', 'REP-001', '2026-11-29 03:22:05.04452'
+    'GHI-34-56', 'TALL950202XYZ', 'REP-001', '2026-11-29 03:22:05.04452'
+    'JKL-78-90', 'TALL900101ABC', 'REP-001', '2026-11-29 03:22:05.04452'
+    'JKL-78-90', 'TALL950202XYZ', 'REP-001', '2026-11-29 03:22:05.04452'
+}
+
+RECLAMACION = {
+    ID_ACCIDENTE:number, NUM_POLIZA:string, NUM_DE_PAGO:string, estado:string
+    1, 'POL-2020-002', 'PAGO-001', 'APROBADA'
+    2, 'POL-2020-003', 'PAGO-002', 'APROBADA'
+    3, 'POL-2020-004', 'PAGO-003', 'APROBADA'
+    4, 'POL-2020-005', 'PAGO-004', 'APROBADA'
+    5, 'POL-2020-001', 'PAGO-005', 'APROBADA'
+    6, 'POL-2020-002', 'PAGO-006', 'APROBADA'
+    7, 'POL-2020-003', 'PAGO-007', 'APROBADA'
+    8, 'POL-2020-004', 'PAGO-008', 'APROBADA'
+    9, 'POL-2020-005', 'PAGO-009', 'APROBADA'
+    10, 'POL-2020-001', 'PAGO-010', 'APROBADA'
+}
+
+PAGO_RECLAMACION = {
+    ID_ACCIDENTE:number, NUM_POLIZA:string, NUM_DE_PAGO:string, ID_PAGO_REC:number, monto:number, fecha_pago:string
+    1, 'POL-2020-002', 'PAGO-001', 1, 15000.00, '2020-02-15 10:00:00'
+    2, 'POL-2020-003', 'PAGO-002', 2, 15000.00, '2020-02-15 10:00:00'
+    3, 'POL-2020-004', 'PAGO-003', 3, 15000.00, '2020-02-15 10:00:00'
+    4, 'POL-2020-005', 'PAGO-004', 4, 15000.00, '2020-02-15 10:00:00'
+    5, 'POL-2020-001', 'PAGO-005', 5, 15000.00, '2020-02-15 10:00:00'
+    6, 'POL-2020-002', 'PAGO-006', 6, 15000.00, '2020-02-15 10:00:00'
+    7, 'POL-2020-003', 'PAGO-007', 7, 15000.00, '2020-02-15 10:00:00'
+    8, 'POL-2020-004', 'PAGO-008', 8, 15000.00, '2020-02-15 10:00:00'
+    9, 'POL-2020-005', 'PAGO-009', 9, 15000.00, '2020-02-15 10:00:00'
+    10, 'POL-2020-001', 'PAGO-010', 10, 15000.00, '2020-02-15 10:00:00'
+}

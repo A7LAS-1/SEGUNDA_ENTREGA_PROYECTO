@@ -1,0 +1,27 @@
+group: DWSismos_Estrella
+description: Esquema en estrella del proyecto asignado (DWSismos)
+
+DIM_TIEMPO = {
+    id_tiempo:number, fecha:string, dia:number, mes:number, trimestre:number, anio:number
+    1, '2024-05-12', 12, 5, 2, 2024
+    2, '2024-09-19', 19, 9, 3, 2024
+}
+
+DIM_UBICACION = {
+    id_ubicacion:number, referencia_localidad:string, municipio:string, estado:string, region_sismica:string
+    1, '15 km al SUR de CRUCECITA, OAX', 'Santa Maria Huatulco', 'Oaxaca', 'Costa'
+    2, '10 km al NORTE de ACAPULCO, GRO', 'Acapulco de Juarez', 'Guerrero', 'Costa'
+    3, '20 km al ESTE de CDMX', 'Iztapalapa', 'Ciudad de Mexico', 'Centro'
+}
+
+DIM_MAGNITUD = {
+    id_magnitud:number, tipo_magnitud:string, rango_intensidad:string, categoria_percepcion:string
+    1, 'Mw', '6.0 - 6.9', 'Fuerte'
+    2, 'Mc', '4.0 - 4.9', 'Moderado'
+}
+
+HECHOS_SISMOS = {
+    id_sismo:number, id_tiempo:number, id_ubicacion:number, id_magnitud:number, magnitud:number, profundidad_km:number
+    101, 1, 1, 1, 6.4, 16.2
+    102, 2, 2, 2, 4.8, 22.0
+}

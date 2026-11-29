@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: postgres-practica6-8
+    env_file:
+      - .env.example
+    environment:
+      PGUSER: postgres
+    volumes:
+      - pgdata_practica6_8:/var/lib/postgresql/data
+      - ../SQL/esquema.sql:/docker-entrypoint-initdb.d/00-esquema.sql:ro
+      - ../practica4/migraciones/001-dominios.sql:/docker-entrypoint-initdb.d/01-dominios.sql:ro
+      - ../practica5/sql/002-referencias.sql:/docker-entrypoint-initdb.d/02-referencias.sql:ro
+      - ../practica4/migraciones/003-permisos.sql:/docker-entrypoint-initdb.d/03-permisos.sql:ro
+      - ../practica4/datos/datos_prueba.sql:/docker-entrypoint-initdb.d/04-datos-prueba.sql:ro
+      - ./migraciones/004-normalizacion.sql:/docker-entrypoint-initdb.d/05-normalizacion.sql:ro
+      - ./migraciones/005-datos-relaciones.sql:/docker-entrypoint-initdb.d/06-datos-relaciones.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d seguros_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  runner:
+    image: postgres:16-alpine
+    container_name: runner-practica6-8
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.example
+    volumes:
+      - ./consultas:/app/consultas:ro
+      - ./relax:/app/relax
+    command: >
+      sh -c "
+        apk add --no-cache python3 >/dev/null &&
+        echo '>>> 1. Ejecutando consultas de Algebra Relacional (Parte 2)...' &&
+        psql -v ON_ERROR_STOP=1 -f /app/consultas/ejecutar-consultas.sql &&
+        echo '>>> 2. Regenerando grupo de RelaX desde la base normalizada...' &&
+        python3 /app/relax/exportar-grupo.py &&
+        echo '>>> PROCESO COMPLETADO SIN ERRORES.'
+      "
+volumes:
+  pgdata_practica6_8:
