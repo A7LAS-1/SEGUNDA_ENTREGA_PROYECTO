@@ -1,0 +1,45 @@
+name: CI Practica 9-12
+
+on:
+  pull_request:
+    branches: [ main, PRACTICAS_9-11, practica9-12 ]
+  push:
+    branches: [ main, PRACTICAS_9-11, practica9-12 ]
+
+jobs:
+  verify-database:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres123
+          POSTGRES_DB: seguros_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run full schema build, Part 3 queries and Part 4 tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres123
+          PGDATABASE: seguros_db
+          WORKSPACE: ${{ github.workspace }}
+        run: |
+          chmod +x practica9-12/scripts/run_all.sh
+          ./practica9-12/scripts/run_all.sh

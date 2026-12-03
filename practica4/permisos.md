@@ -40,7 +40,15 @@ Se han definido tres roles operativos en la base de datos:
 | `REPARACION` | ALL | SELECT, INSERT, UPDATE | SELECT |
 | `REPARA` | ALL | SELECT, INSERT, UPDATE, DELETE | SELECT |
 | `RECLAMACION` | ALL | SELECT, INSERT, UPDATE | SELECT |
-| `PAGO_RECLAMACION` | ALL | SELECT, INSERT, UPDATE | SELECT |
+| `PAGO_RECLAMACION` | ALL | SELECT *(escritura solo vía `sp_registrar_pago_reclamacion`)* | SELECT |
+| `AUDITORIA_POLIZA` | ALL | — *(solo inserción vía trigger `SECURITY DEFINER`)* | SELECT |
+
+### Procedimientos Almacenados (Actualización Práctica 9–12, Ejercicio 4.4)
+
+| Procedimiento | `admin_seguros` | `app_seguros` | `consulta_seguros` | Modo de Seguridad |
+| :--- | :--- | :--- | :--- | :--- |
+| `sp_registrar_pago_reclamacion(INT, VARCHAR, VARCHAR, NUMERIC)` | EXECUTE | EXECUTE | — | `SECURITY DEFINER` |
+| `sp_registrar_siniestro_reclamacion(...)` | EXECUTE | EXECUTE | — | `SECURITY DEFINER` |
 
 ---
 

@@ -1,5 +1,17 @@
 # Proyecto del Segundo Parcial — Bases de Datos
 
+[![CI Practica 9-12](https://github.com/A7LAS-1/SEGUNDA_ENTREGA_PROYECTO/actions/workflows/ci-practica9-12.yml/badge.svg)](https://github.com/A7LAS-1/SEGUNDA_ENTREGA_PROYECTO/actions/workflows/ci-practica9-12.yml)
+
+### Quick Start — Practica 9–12 (One-Command Unattended Execution)
+
+Run the full clean-database rebuild (migrations, views, indexes, triggers, stored procedures, all 27 Part 3 queries, and Part 4 automated assertions) in a single unattended command:
+
+```bash
+docker compose -f practica9-12/compose.yaml up --abort-on-container-exit --exit-code-from runner
+```
+
+> **AI Usage Declaration:** Generative AI coding assistants were used as support tools for drafting SQL test suites, documentation formatting, and CI/CD workflow configuration, with all queries, triggers, stored procedures, and container runs verified directly against PostgreSQL 16.
+
 **Unidad de Aprendizaje:** Bases de Datos  
 **Plan de Estudios:** Ingeniería en Sistemas Computacionales (2020)  
 **Institución:** Escuela Superior de Cómputo (ESCOM) - IPN  
@@ -14,7 +26,8 @@
 * **Esquema y Modelos:** [`SQL/esquema.sql`](SQL/esquema.sql), [`PROYECTO-PROPIO/MODELO_RELACIONAL.pdf`](PROYECTO-PROPIO/MODELO_RELACIONAL.pdf), [`PROYECTO-PROPIO/Diccionario_de_Datos.pdf`](PROYECTO-PROPIO/Diccionario_de_Datos.pdf)
 * **Backend y Scripts:** [`BACKEND/main.py`](BACKEND/main.py), [`practica4/migraciones/`](practica4/migraciones/), [`practica5/sql/`](practica5/sql/), [`practica4/poblar/poblar.sh`](practica4/poblar/poblar.sh)
 * **Evidencia de Registro y Ejecución:** [`EVIDENCIAS/logs_ejecucion.md`](EVIDENCIAS/logs_ejecucion.md)
-* **Práctica Integrada (6, 7 y 8):** `normalizacion.md`, `algebra.md` y grupo de RelaX *(en integración)*.
+* **Práctica Integrada (6, 7 y 8):** `normalizacion.md`, `algebra.md` y grupo de RelaX.
+* **Práctica Integrada (9, 10, 11 y 12):** [`practica9-12/calculo.md`](practica9-12/calculo.md), [`practica9-12/consultas.md`](practica9-12/consultas.md), [`practica9-12/rendimiento.md`](practica9-12/rendimiento.md), [`practica9-12/almacen.md`](practica9-12/almacen.md), [`practica9-12/automatizacion.md`](practica9-12/automatizacion.md), [`practica9-12/compose.yaml`](practica9-12/compose.yaml).
 
 ### 2. Proyecto Asignado (Sismos — DWSismos / Seismic Data Visualization System)
 * **Repositorio del Proyecto:** `https://github.com/A7LAS-1/SEGUNDA_ENTREGA_PROYECTO.git` (sistema de referencia: [gabrielhuav/Seismic-Data-Visualization-System](https://github.com/gabrielhuav/Seismic-Data-Visualization-System))
