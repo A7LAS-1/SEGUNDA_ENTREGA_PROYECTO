@@ -9,6 +9,52 @@
 ## Entregables del Segundo Parcial
 
 ### 1. Proyecto Propio (Sistema de Seguros de Auto)
+**Datos de seguros: muestra de 1,000 filas** 
+**Origen de los datos**
+Fuente: Araiza Iturria, C. A., Hardy, M. y Marriott, P. (2021).
+  *A Consolidated Database of Police-Reported Motor Vehicle Traffic
+  Accidents in the United States for Actuarial Applications.*
+  SSRN, https://doi.org/10.2139/ssrn.3977693
+Datos consolidados en Zenodo, doi:10.5281/zenodo.7120835.
+Archivo completo: FARS_GESCRSS_Sample_2001-2020.csv,
+  279,044,652 bytes (unos 279 MB), 1,583,520 registros, 49 columnas,
+  periodo 2001-2020, fuentes FARS y GES/CRSS de la NHTSA.
+  El archivo completo no está en el repositorio (pesa más de
+  100 MB y GitHub no lo acepta); se trabajó localmente desde Descargas.
+Muestra usada: practica4/datos/fars_crss_sample_1000.csv,
+  encabezado + primeras 1,000 filas del archivo completo, 175 KB.
+  Es la misma fuente y el mismo formato que la muestra de 10 de
+  la Práctica 4 (fars_crss_sample_10.csv).
+**Qué es real y qué es sintético**
+Real del CSV: ST_CASE, YEAR, HOUR, MAKE, MODEL,
+  MOD_YEAR, BODY_TYP, DR_ZIP, COUNTYNAME, STATENAME,
+  INJ_SEV, MAX_SEV.
+Sintético, porque el CSV de tráfico no trae datos de seguros:
+  RFC, teléfono, calle/número/colonia, NUM_POLIZA, MATRICULA,
+  prima total 12500.00, montos de pago. Ver practica4/fuente.md.
+**Cómo se cargó**
+Script: practica4/datos/poblar_seguros_1000.py
+  (una fila CSV = un cliente + una póliza + un accidente +
+  un vehículo + una reclamación y su pago).
+SQL generado: practica4/datos/datos_1000.sql
+Verificación en seco: python practica4/datos/poblar_seguros_1000.py --dry-run
+  — 1,000 filas en CLIENTE, POLIZA, ACCIDENTE y VEHICULO,
+  RFC, código postal, matrícula, año y PK cumpliendo.
+  MOTOCICLETA: 0 en estas 1,000 filas, todas son automóviles.
+Carga: psycopg2 desde Windows falló al conectar con
+  UnicodeDecodeError por el mensaje de libpq en español.
+  Se cargó con psql dentro de Docker:
+  docker cp practica4\datos\datos_1000.sql postgres-practica4-5:/tmp/datos_1000.sql
+  docker exec -i postgres-practica4-5 psql -U postgres -d seguros_db -f /tmp/datos_1000.sql
+  Resultado: INSERT 0 200 por bloque y COMMIT.
+**Conteos verificados en PostgreSQL**
+Antes de la carga: CLIENTE 6, POLIZA 6, ACCIDENTE 10, VEHICULO 10
+(5 de la muestra de 10 + el cliente 101 / POL-2026-4980 de prueba).
+Después de la carga: CLIENTE 1006, POLIZA 1006,
+ACCIDENTE 1010, VEHICULO 1010.
+IDs nuevos sin choque: CLIENTE 2001-3000, ACCIDENTE 1001-2000,
+POLIZA POL-2020-F1001 a POL-2020-F2000, todo con
+ON CONFLICT DO NOTHING, así que correrlo dos veces no duplica.
 * **Aplicación Web:** [`index.html`](index.html) (copia en [`web/index.html`](web/index.html)) — Ejecutable localmente con `docker compose up -d` (API en `http://localhost:8000`) o mediante túnel HTTPS (`cloudflared`).
 * **Documentación Partes 1 a 3 (Registro, Conexión, Esquema e Integridad):** [`proyecto-propio-parte-1-3.md`](proyecto-propio-parte-1-3.md)
 * **Esquema y Modelos:** [`SQL/esquema.sql`](SQL/esquema.sql), [`PROYECTO-PROPIO/MODELO_RELACIONAL.pdf`](PROYECTO-PROPIO/MODELO_RELACIONAL.pdf), [`PROYECTO-PROPIO/Diccionario_de_Datos.pdf`](PROYECTO-PROPIO/Diccionario_de_Datos.pdf)
