@@ -51,3 +51,10 @@ psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1 
 
 echo ""
 echo "=== EJECUCIÓN COMPLETA EXITOSA ==="
+
+
+# Ejecutar cuestionario 21-40 y triggers de universidad_avanzada (Ejercicios 3.2 y 4.1)
+psql -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica5/DDL_PostgreSQL.sql"
+psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica5/DML_ANSISQL.sql"
+psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica9-12/cuestionario-21-40.sql"
+psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica9-12/sql/010-universidad-triggers.sql"
