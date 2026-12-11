@@ -67,7 +67,17 @@ ERROR: permission denied for table PAGO_RECLAMACION
 Invocación vía CALL sp_registrar_pago_reclamacion como app_seguros: Ejecución exitosa (PAGO_RECLAMACION pasa de 10 a 11 filas) gracias a SECURITY DEFINER
 
 
-///Matriz Actualizada
+Objeto (Tabla / Vista / Rutina),admin_seguros,app_seguros,consulta_seguros
+"CLIENTE, CLIENTE_TELEFONO, CODIGO_POSTAL",ALL,"SELECT, INSERT, UPDATE, DELETE",SELECT
+"POLIZA, POLIZA_COBERTURA, COBERTURA",ALL,"SELECT, INSERT, UPDATE, DELETE",SELECT
+"VEHICULO, CATALOGO_MODELO, AUTOMOVIL, MOTOCICLETA",ALL,"SELECT, INSERT, UPDATE, DELETE",SELECT
+"ACCIDENTE, VEHICULO_ACCIDENTE, TALLER, REPARACION, REPARA",ALL,"SELECT, INSERT, UPDATE, DELETE",SELECT
+RECLAMACION,ALL,"SELECT, INSERT, UPDATE",SELECT
+PAGO_RECLAMACION (Tabla directa),ALL,SELECT (INSERT/UPDATE/DELETE revocados),SELECT
+AUDITORIA_POLIZA (Bitácora de auditoría),ALL,— (Sin acceso directo),SELECT
+"vw_resumen_polizas_clientes, vw_siniestros_reclamaciones",ALL,SELECT,SELECT
+sp_registrar_siniestro_reclamacion(...),EXECUTE,EXECUTE,—
+sp_registrar_pago_reclamacion(...),EXECUTE,EXECUTE,—
 
 ---
 
