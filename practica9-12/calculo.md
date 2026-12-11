@@ -6,9 +6,7 @@ Base de datos de referencia: **`seguros_db`** (esquema normalizado a BCNF en [pr
 
 ## Ejercicio 1.1. Consultas en cálculo de tuplas (TRC)
 
-Todas las variables de tupla quedan atadas explícitamente a su relación para garantizar expresiones seguras. En la sintaxis de RelaX (pestaña **TRC**), el cuantificador universal $\forall$ se expresa mediante doble negación ($\neg \exists \dots \neg$, es decir, `not exists ... and not exists ...`).
-
-> **Nota sobre capturas de RelaX:** Al ejecutarse desde entorno CLI sin interfaz gráfica de navegador, se incluye la expresión exacta lista para pegarse en la pestaña **TRC** de RelaX cargando el grupo `SegurosAuto_BCNF` (`practica6-8/relax/grupo.txt`) y la comprobación real ejecutada en PostgreSQL 16 (`seguros_db`), que contiene exactamente las mismas tuplas. Las capturas visuales de RelaX pueden guardarse en `practica9-12/evidencias/`.
+Todas las variables de tupla quedan atadas explícitamente a su relación para garantizar expresiones seguras. En la sintaxis de RelaX (pestaña **TRC**), el cuantificador universal $\forall$ se expresa mediante doble negación ($\neg \exists \dots \neg$, es decir, `not exists ... and not exists ...`). Cada consulta incluye su validación tanto en RelaX (`SegurosAuto_BCNF`) como en PostgreSQL 16 (`seguros_db`).
 
 ### Consulta 1: Motocicletas posteriores a 2015 (selección y proyección segura)
 
@@ -34,6 +32,9 @@ Todas las variables de tupla quedan atadas explícitamente a su relación para g
    YZA-78-90 | CBR500R | 2020
   (2 rows)
   ```
+- **Evidencia en RelaX (pestaña TRC):**
+
+  ![Evidencia RelaX Consulta 1](evidencias/relax-consulta1.jpg)
 
 ### Consulta 2: Clientes residentes en la ciudad `'Cache'` (uso de $\exists$ → `EXISTS`)
 
@@ -64,6 +65,9 @@ Todas las variables de tupla quedan atadas explícitamente a su relación para g
             2 | María Rodríguez | 84321
   (2 rows)
   ```
+- **Evidencia en RelaX (pestaña TRC):**
+
+  ![Evidencia RelaX Consulta 2](evidencias/relax-consulta2.jpg)
 
 ### Consulta 3: Clientes con al menos una póliza con reclamación aprobada (uso anidado de $\exists$ → `EXISTS`)
 
@@ -102,6 +106,9 @@ Todas las variables de tupla quedan atadas explícitamente a su relación para g
             5 | Guillermo Hernández
   (5 rows)
   ```
+- **Evidencia en RelaX (pestaña TRC):**
+
+  ![Evidencia RelaX Consulta 3](evidencias/relax-consulta3.jpg)
 
 ### Consulta 4: Pólizas con todas las coberturas del catálogo (uso de $\forall$ → `NOT EXISTS`)
 
@@ -135,6 +142,9 @@ Todas las variables de tupla quedan atadas explícitamente a su relación para g
    POL-2020-001
   (1 row)
   ```
+- **Evidencia en RelaX (pestaña TRC):**
+
+  ![Evidencia RelaX Consulta 4](evidencias/relax-consulta4.jpg)
 
 ### Consulta 5: Talleres sin reparaciones asignadas (uso de $\neg\exists$ → `NOT EXISTS`)
 
@@ -163,6 +173,9 @@ Todas las variables de tupla quedan atadas explícitamente a su relación para g
    TALL880303DEF | MotoServicio Especializado
   (1 row)
   ```
+- **Evidencia en RelaX (pestaña TRC):**
+
+  ![Evidencia RelaX Consulta 5](evidencias/relax-consulta5.jpg)
 
 ---
 
