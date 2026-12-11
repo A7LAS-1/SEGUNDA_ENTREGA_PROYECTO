@@ -7,6 +7,9 @@ PGUSER="${PGUSER:-postgres}"
 PGPASSWORD="${PGPASSWORD:-postgres123}"
 PGDATABASE="${PGDATABASE:-seguros_db}"
 export PGPASSWORD
+export PGHOST
+export PGPORT
+export PGUSER
 
 WORKSPACE="${WORKSPACE:-/workspace}"
 
@@ -53,8 +56,14 @@ echo ""
 echo "=== EJECUCIÓN COMPLETA EXITOSA ==="
 
 
-# Ejecutar cuestionario 21-40 y triggers de universidad_avanzada (Ejercicios 3.2 y 4.1)
-psql -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica5/DDL_PostgreSQL.sql"
-psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica5/DML_ANSISQL.sql"
-psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica9-12/cuestionario-21-40.sql"
-psql -v ON_ERROR_STOP=1 -d universidad_avanzada -f "$WORKSPACE/practica9-12/sql/010-universidad-triggers.sql"
+if [ -f "$WORKSPACE/practica5/DDL_PostgreSQL.sql" ] && [ -f "$WORKSPACE/practica5/DML_ANSISQL.sql" ]; then
+  echo ""
+  echo "=== 5. Ejecutando cuestionario 21-40 y triggers de universidad_avanzada (Ejercicios 3.2 y 4.1) ==="
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d postgres -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica5/DDL_PostgreSQL.sql"
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d universidad_avanzada -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica5/DML_ANSISQL.sql"
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d universidad_avanzada -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica9-12/cuestionario-21-40.sql"
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d universidad_avanzada -v ON_ERROR_STOP=1 -f "$WORKSPACE/practica9-12/sql/010-universidad-trigger.sql"
+else
+  echo ""
+  echo "=== AVISO: Omitiendo universidad_avanzada (faltan practica5/DDL_PostgreSQL.sql o practica5/DML_ANSISQL.sql) ==="
+fi
