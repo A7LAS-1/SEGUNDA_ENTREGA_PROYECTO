@@ -168,3 +168,62 @@ CREATE TRIGGER trg_actualizar_total_pagado
 AFTER INSERT OR DELETE OR UPDATE OF "monto", "ID_ACCIDENTE", "NUM_POLIZA", "NUM_DE_PAGO" ON "PAGO_RECLAMACION"
 FOR EACH ROW
 EXECUTE FUNCTION fn_actualizar_total_pagado();
+
+
+-- -----------------------------------------------------------------------------
+-- 4. Disparador BEFORE: Integridad de subtipos disjuntos de vehículo
+-- Regla de dominio: Una fila en AUTOMOVIL debe corresponder a un VEHICULO con
+-- tipo_vehiculo = 'AUTOMOVIL' y no existir en MOTOCICLETA, y viceversa.
+-- Nivel: FOR EACH ROW (valida cada inserción o actualización en las tablas subtipo).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_validar_subtipo_vehiculo()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_subtipo_esperado TEXT := TG_ARGV[0];
+    v_tipo_vehiculo TEXT;
+BEGIN
+    SELECT v."tipo_vehiculo"::text
+      INTO v_tipo_vehiculo
+      FROM "VEHICULO" v
+     WHERE v."MATRICULA" = NEW."MATRICULA";
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Regla de negocio violada: el vehículo % no existe en VEHICULO.', NEW."MATRICULA";
+    END IF;
+
+    IF v_tipo_vehiculo <> v_subtipo_esperado THEN
+        RAISE EXCEPTION 'Regla de negocio violada: el vehículo % tiene tipo_vehiculo = %, no puede registrarse en %.',
+            NEW."MATRICULA", v_tipo_vehiculo, v_subtipo_esperado;
+    END IF;
+
+    IF v_subtipo_esperado = 'AUTOMOVIL' THEN
+        IF EXISTS (SELECT 1 FROM "MOTOCICLETA" m WHERE m."MATRICULA" = NEW."MATRICULA") THEN
+            RAISE EXCEPTION 'Regla de negocio violada: el vehículo % ya existe en MOTOCICLETA y no puede registrarse en AUTOMOVIL.',
+                NEW."MATRICULA";
+        END IF;
+    ELSIF v_subtipo_esperado = 'MOTOCICLETA' THEN
+        IF EXISTS (SELECT 1 FROM "AUTOMOVIL" a WHERE a."MATRICULA" = NEW."MATRICULA") THEN
+            RAISE EXCEPTION 'Regla de negocio violada: el vehículo % ya existe en AUTOMOVIL y no puede registrarse en MOTOCICLETA.',
+                NEW."MATRICULA";
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'Configuración inválida de disparador: subtipo esperado no reconocido (%).', v_subtipo_esperado;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_subtipo_automovil ON "AUTOMOVIL";
+CREATE TRIGGER trg_validar_subtipo_automovil
+BEFORE INSERT OR UPDATE ON "AUTOMOVIL"
+FOR EACH ROW
+EXECUTE FUNCTION fn_validar_subtipo_vehiculo('AUTOMOVIL');
+
+DROP TRIGGER IF EXISTS trg_validar_subtipo_motocicleta ON "MOTOCICLETA";
+CREATE TRIGGER trg_validar_subtipo_motocicleta
+BEFORE INSERT OR UPDATE ON "MOTOCICLETA"
+FOR EACH ROW
+EXECUTE FUNCTION fn_validar_subtipo_vehiculo('MOTOCICLETA');

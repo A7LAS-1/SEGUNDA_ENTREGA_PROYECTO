@@ -36,21 +36,39 @@ SELECT
     r."NUM_POLIZA",
     r."NUM_DE_PAGO",
     r."estado",
-    COALESCE(SUM(pr."monto"), 0.00) AS monto_acumulado_pagos,
-    COUNT(pr."ID_PAGO_REC") AS cantidad_pagos
+    COALESCE(pag."monto_acumulado_pagos", 0.00) AS monto_acumulado_pagos,
+    COALESCE(pag."cantidad_pagos", 0::BIGINT) AS cantidad_pagos,
+    COALESCE(STRING_AGG(DISTINCT v."MATRICULA", ', '), 'SIN VEHICULO') AS matriculas_vehiculos,
+    COALESCE(STRING_AGG(DISTINCT v."tipo_vehiculo"::text, ', '), 'SIN TIPO') AS tipos_vehiculos
 FROM "ACCIDENTE" a
 JOIN "RECLAMACION" r ON a."ID_ACCIDENTE" = r."ID_ACCIDENTE"
-LEFT JOIN "PAGO_RECLAMACION" pr
-    ON r."ID_ACCIDENTE" = pr."ID_ACCIDENTE"
-   AND r."NUM_POLIZA" = pr."NUM_POLIZA"
-   AND r."NUM_DE_PAGO" = pr."NUM_DE_PAGO"
+LEFT JOIN (
+    SELECT
+        pr."ID_ACCIDENTE",
+        pr."NUM_POLIZA",
+        pr."NUM_DE_PAGO",
+        SUM(pr."monto") AS monto_acumulado_pagos,
+        COUNT(pr."ID_PAGO_REC") AS cantidad_pagos
+    FROM "PAGO_RECLAMACION" pr
+    GROUP BY
+        pr."ID_ACCIDENTE",
+        pr."NUM_POLIZA",
+        pr."NUM_DE_PAGO"
+) pag
+    ON r."ID_ACCIDENTE" = pag."ID_ACCIDENTE"
+   AND r."NUM_POLIZA" = pag."NUM_POLIZA"
+   AND r."NUM_DE_PAGO" = pag."NUM_DE_PAGO"
+LEFT JOIN "VEHICULO_ACCIDENTE" va ON a."ID_ACCIDENTE" = va."ID_ACCIDENTE"
+LEFT JOIN "VEHICULO" v ON va."MATRICULA" = v."MATRICULA"
 GROUP BY
     a."ID_ACCIDENTE",
     a."fecha",
     a."lugar",
     r."NUM_POLIZA",
     r."NUM_DE_PAGO",
-    r."estado";
+    r."estado",
+    pag."monto_acumulado_pagos",
+    pag."cantidad_pagos";
 
 CREATE INDEX IF NOT EXISTS idx_poliza_id_cliente
     ON "POLIZA" ("ID_CLIENTE");

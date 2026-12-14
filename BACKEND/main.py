@@ -48,10 +48,13 @@ class VehiculoIn(BaseModel):
     tipo_manillar: Optional[str] = None
 
 class ReclamacionIn(BaseModel):
-    id_accidente: int
+    id_accidente: Optional[int] = None
     num_poliza: str
     num_de_pago: str
     monto: float
+    matricula: Optional[str] = None
+    lugar: Optional[str] = "Ciudad de México"
+    descripcion_hechos: Optional[str] = "Reporte registrado vía API"
 
 # --- ENDPOINTS GET DE CONSULTA ---
 @app.get("/api/health")
@@ -61,7 +64,7 @@ def health_check():
             with conn.cursor() as cur:
                 cur.execute("SELECT 1;")
                 
-                tables = ["cliente", "cliente_telefono", "poliza", "cobertura", "poliza_cobertura", "accidente", "vehiculo", "automovil", "motocicleta", "reclamacion", "pago_reclamacion"]
+                tables = ["cliente", "cliente_telefono", "poliza", "cobertura", "poliza_cobertura", "accidente", "vehiculo", "automovil", "motocicleta", "vehiculo_accidente", "reclamacion", "pago_reclamacion"]
                 counts = {}
                 for t in tables:
                     try:
@@ -137,7 +140,8 @@ def listar_vehiculos():
                         m."cilindrada_cc", m."tipo_manillar"
                     FROM "VEHICULO" v
                     LEFT JOIN "AUTOMOVIL" a ON v."MATRICULA" = a."MATRICULA"
-                    LEFT JOIN "MOTOCICLETA" m ON v."MATRICULA" = m."MATRICULA";
+                    LEFT JOIN "MOTOCICLETA" m ON v."MATRICULA" = m."MATRICULA"
+                    ORDER BY v."MATRICULA";
                 """)
                 rows = cur.fetchall()
                 results = []
@@ -163,13 +167,23 @@ def listar_reclamaciones():
                     SELECT 
                         r."ID_ACCIDENTE", r."NUM_POLIZA", r."NUM_DE_PAGO", r."estado",
                         p."monto", p."fecha_pago",
-                        acc."fecha", acc."lugar", acc."descripcion_hechos"
+                        acc."fecha", acc."lugar", acc."descripcion_hechos",
+                        p."ID_PAGO_REC",
+                        COALESCE(string_agg(DISTINCT va."MATRICULA", ', '), 'SIN VEHÍCULO') AS matriculas,
+                        COALESCE(string_agg(DISTINCT v."tipo_vehiculo"::text, ', '), '') AS tipos_vehiculo
                     FROM "RECLAMACION" r
                     LEFT JOIN "PAGO_RECLAMACION" p 
                         ON r."ID_ACCIDENTE" = p."ID_ACCIDENTE" 
                         AND r."NUM_POLIZA" = p."NUM_POLIZA" 
                         AND r."NUM_DE_PAGO" = p."NUM_DE_PAGO"
-                    LEFT JOIN "ACCIDENTE" acc ON r."ID_ACCIDENTE" = acc."ID_ACCIDENTE";
+                    LEFT JOIN "ACCIDENTE" acc ON r."ID_ACCIDENTE" = acc."ID_ACCIDENTE"
+                    LEFT JOIN "VEHICULO_ACCIDENTE" va ON acc."ID_ACCIDENTE" = va."ID_ACCIDENTE"
+                    LEFT JOIN "VEHICULO" v ON va."MATRICULA" = v."MATRICULA"
+                    GROUP BY
+                        r."ID_ACCIDENTE", r."NUM_POLIZA", r."NUM_DE_PAGO", r."estado",
+                        p."ID_PAGO_REC", p."monto", p."fecha_pago",
+                        acc."fecha", acc."lugar", acc."descripcion_hechos"
+                    ORDER BY r."ID_ACCIDENTE" DESC, p."ID_PAGO_REC" DESC NULLS LAST;
                 """)
                 rows = cur.fetchall()
                 results = []
@@ -183,7 +197,10 @@ def listar_reclamaciones():
                         "fecha_pago": str(r[5]) if r[5] else None,
                         "fecha_accidente": str(r[6]) if r[6] else None,
                         "lugar": r[7],
-                        "descripcion_hechos": r[8]
+                        "descripcion_hechos": r[8],
+                        "id_pago_rec": r[9],
+                        "matriculas": r[10],
+                        "tipos_vehiculo": r[11],
                     })
                 return results
     except Exception as e:
@@ -234,7 +251,12 @@ def crear_cliente_poliza(data: ClientePolizaIn):
                         """,
                         (data.num_poliza, data.id_cliente),
                     )
-                    # 4. Insertar o buscar COBERTURA
+                    # 4. Sincronizar secuencia e insertar o buscar COBERTURA
+                    cur.execute(
+                        """
+                        SELECT setval(pg_get_serial_sequence('"COBERTURA"', 'ID_COBERTURA'), COALESCE((SELECT MAX("ID_COBERTURA") FROM "COBERTURA"), 1));
+                        """
+                    )
                     cur.execute(
                         """
                         INSERT INTO "COBERTURA" ("descripcion", "suma_asegurada_max")
@@ -268,10 +290,62 @@ def crear_cliente_poliza(data: ClientePolizaIn):
 
 @app.post("/api/vehiculos")
 def crear_vehiculo(data: VehiculoIn):
+    matricula = data.matricula.strip().upper()
+    tipo_vehiculo = (data.tipo_vehiculo or "").strip().upper()
+
+    if not matricula:
+        raise HTTPException(status_code=400, detail="La matrícula es obligatoria.")
+
+    if tipo_vehiculo not in {"AUTOMOVIL", "MOTOCICLETA", "CAMIONETA", "OTRO"}:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Tipo de vehículo inválido: '{tipo_vehiculo}'. Valores permitidos: AUTOMOVIL, MOTOCICLETA, CAMIONETA, OTRO.",
+        )
+
+    manillar_aliases = {
+        "RECTO": "CLIP_ON",
+        "DE_TUBO": "ESTANDAR",
+        "COLGADO": "CUELGAMONOS",
+    }
+    if tipo_vehiculo == "MOTOCICLETA":
+        raw_manillar = (data.tipo_manillar or "ESTANDAR").strip().upper()
+        tipo_manillar = manillar_aliases.get(raw_manillar, raw_manillar)
+        if tipo_manillar not in {"ESTANDAR", "DEPORTIVO", "CLIP_ON", "CUELGAMONOS", "OTRO"}:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Tipo de manillar inválido: '{tipo_manillar}'. Valores permitidos: ESTANDAR, DEPORTIVO, CLIP_ON, CUELGAMONOS, OTRO.",
+            )
+        cilindrada_cc = data.cilindrada_cc if data.cilindrada_cc is not None else 250
+    else:
+        tipo_manillar = None
+        cilindrada_cc = None
+
+    if tipo_vehiculo == "AUTOMOVIL":
+        num_puertas = data.num_puertas if data.num_puertas is not None else 4
+        tipo_transmision = (data.tipo_transmision or "AUTOMATICA").strip().upper()
+    else:
+        num_puertas = None
+        tipo_transmision = None
+
     try:
         with get_db_connection() as conn:
             with conn.transaction():
                 with conn.cursor() as cur:
+                    # 0. Verificar si la matrícula ya existe con un tipo_vehiculo distinto
+                    cur.execute(
+                        'SELECT "tipo_vehiculo"::text FROM "VEHICULO" WHERE "MATRICULA" = %s;',
+                        (matricula,),
+                    )
+                    existing = cur.fetchone()
+                    if existing and existing[0].strip().upper() != tipo_vehiculo:
+                        raise HTTPException(
+                            status_code=400,
+                            detail=(
+                                f"Conflicto de tipo de vehículo para matrícula {matricula}: "
+                                f"ya existe como {existing[0]} y no puede mezclarse con {tipo_vehiculo}."
+                            ),
+                        )
+
                     # 1. Insertar en VEHICULO
                     cur.execute(
                         """
@@ -279,10 +353,10 @@ def crear_vehiculo(data: VehiculoIn):
                         VALUES (%s, %s)
                         ON CONFLICT ("MATRICULA") DO NOTHING;
                         """,
-                        (data.matricula, data.tipo_vehiculo),
+                        (matricula, tipo_vehiculo),
                     )
                     # 2. Si es AUTOMOVIL
-                    if data.tipo_vehiculo and data.tipo_vehiculo.upper() == "AUTOMOVIL":
+                    if tipo_vehiculo == "AUTOMOVIL":
                         cur.execute(
                             """
                             INSERT INTO "AUTOMOVIL" ("MATRICULA", "num_puertas", "tipo_transmision")
@@ -291,10 +365,10 @@ def crear_vehiculo(data: VehiculoIn):
                                 "num_puertas" = EXCLUDED."num_puertas",
                                 "tipo_transmision" = EXCLUDED."tipo_transmision";
                             """,
-                            (data.matricula, data.num_puertas or 4, data.tipo_transmision or 'AUTOMATICA'),
+                            (matricula, num_puertas, tipo_transmision),
                         )
                     # 3. Si es MOTOCICLETA
-                    elif data.tipo_vehiculo and data.tipo_vehiculo.upper() == "MOTOCICLETA":
+                    elif tipo_vehiculo == "MOTOCICLETA":
                         cur.execute(
                             """
                             INSERT INTO "MOTOCICLETA" ("MATRICULA", "cilindrada_cc", "tipo_manillar")
@@ -303,7 +377,7 @@ def crear_vehiculo(data: VehiculoIn):
                                 "cilindrada_cc" = EXCLUDED."cilindrada_cc",
                                 "tipo_manillar" = EXCLUDED."tipo_manillar";
                             """,
-                            (data.matricula, data.cilindrada_cc or 250, data.tipo_manillar or 'ESTANDAR'),
+                            (matricula, cilindrada_cc, tipo_manillar),
                         )
         return {"message": "Vehículo registrado correctamente en PostgreSQL", "data": data}
     except psycopg.Error as e:
@@ -311,36 +385,118 @@ def crear_vehiculo(data: VehiculoIn):
 
 @app.post("/api/reclamaciones")
 def crear_reclamacion(data: ReclamacionIn):
+    if data.monto <= 0:
+        raise HTTPException(status_code=400, detail="El monto del pago debe ser mayor a 0.")
+
+    num_poliza = data.num_poliza.strip()
+    num_de_pago = data.num_de_pago.strip()
+    if not num_poliza or not num_de_pago:
+        raise HTTPException(status_code=400, detail="num_poliza y num_de_pago son obligatorios.")
+
+    matricula = data.matricula.strip().upper() if data.matricula and data.matricula.strip() else None
+    lugar = (data.lugar or "Ciudad de México").strip() or "Ciudad de México"
+    descripcion_hechos = (data.descripcion_hechos or "Reporte registrado vía API").strip() or "Reporte registrado vía API"
+
     try:
         with get_db_connection() as conn:
             with conn.transaction():
                 with conn.cursor() as cur:
-                    # 1. Insertar o verificar ACCIDENTE
+                    # 0a. Verificar que la póliza exista
+                    cur.execute(
+                        'SELECT 1 FROM "POLIZA" WHERE "NUM_POLIZA" = %s;',
+                        (num_poliza,),
+                    )
+                    if not cur.fetchone():
+                        raise HTTPException(status_code=400, detail=f"La póliza '{num_poliza}' no existe.")
+
+                    # 0b. Verificar vehículo si se proporcionó matrícula
+                    if matricula:
+                        cur.execute(
+                            'SELECT 1 FROM "VEHICULO" WHERE "MATRICULA" = %s;',
+                            (matricula,),
+                        )
+                        if not cur.fetchone():
+                            raise HTTPException(status_code=400, detail=f"El vehículo con matrícula '{matricula}' no existe.")
+
+                    # 1. Sincronizar secuencia e insertar o verificar ACCIDENTE
                     cur.execute(
                         """
-                        INSERT INTO "ACCIDENTE" ("ID_ACCIDENTE", "fecha", "lugar", "descripcion_hechos")
-                        VALUES (%s, CURRENT_TIMESTAMP, 'Ciudad de México', 'Reporte registrado vía API')
-                        ON CONFLICT ("ID_ACCIDENTE") DO NOTHING;
-                        """,
-                        (data.id_accidente,),
+                        SELECT setval(pg_get_serial_sequence('"ACCIDENTE"', 'ID_ACCIDENTE'), COALESCE((SELECT MAX("ID_ACCIDENTE") FROM "ACCIDENTE"), 1));
+                        """
                     )
-                    # 2. Insertar en RECLAMACION
+                    if data.id_accidente is not None and data.id_accidente > 0:
+                        id_accidente = data.id_accidente
+                        cur.execute(
+                            """
+                            INSERT INTO "ACCIDENTE" ("ID_ACCIDENTE", "fecha", "lugar", "descripcion_hechos")
+                            VALUES (%s, CURRENT_TIMESTAMP, %s, %s)
+                            ON CONFLICT ("ID_ACCIDENTE") DO NOTHING;
+                            """,
+                            (id_accidente, lugar, descripcion_hechos),
+                        )
+                        cur.execute(
+                            """
+                            SELECT setval(pg_get_serial_sequence('"ACCIDENTE"', 'ID_ACCIDENTE'), COALESCE((SELECT MAX("ID_ACCIDENTE") FROM "ACCIDENTE"), 1));
+                            """
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            INSERT INTO "ACCIDENTE" ("fecha", "lugar", "descripcion_hechos")
+                            VALUES (CURRENT_TIMESTAMP, %s, %s)
+                            RETURNING "ID_ACCIDENTE";
+                            """,
+                            (lugar, descripcion_hechos),
+                        )
+                        id_accidente = cur.fetchone()[0]
+
+                    # 2. Asociar vehículo al accidente si se proporcionó matrícula
+                    if matricula:
+                        cur.execute(
+                            """
+                            INSERT INTO "VEHICULO_ACCIDENTE" ("MATRICULA", "ID_ACCIDENTE")
+                            VALUES (%s, %s)
+                            ON CONFLICT ("MATRICULA", "ID_ACCIDENTE") DO NOTHING;
+                            """,
+                            (matricula, id_accidente),
+                        )
+
+                    # 3. Verificar estado de RECLAMACION existente e insertar si no existe
+                    cur.execute(
+                        """
+                        SELECT "estado" FROM "RECLAMACION"
+                        WHERE "ID_ACCIDENTE" = %s AND "NUM_POLIZA" = %s AND "NUM_DE_PAGO" = %s;
+                        """,
+                        (id_accidente, num_poliza, num_de_pago),
+                    )
+                    row_rec = cur.fetchone()
+                    if row_rec and row_rec[0] in ("RECHAZADA", "CANCELADA"):
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"No se permiten pagos para la reclamación en estado {row_rec[0]}.",
+                        )
+
                     cur.execute(
                         """
                         INSERT INTO "RECLAMACION" ("ID_ACCIDENTE", "NUM_POLIZA", "NUM_DE_PAGO", "estado")
                         VALUES (%s, %s, %s, 'PENDIENTE')
                         ON CONFLICT ("ID_ACCIDENTE", "NUM_POLIZA", "NUM_DE_PAGO") DO NOTHING;
                         """,
-                        (data.id_accidente, data.num_poliza, data.num_de_pago),
+                        (id_accidente, num_poliza, num_de_pago),
                     )
-                    # 3. Insertar en PAGO_RECLAMACION
+
+                    # 4. Insertar en PAGO_RECLAMACION
                     cur.execute(
                         """
                         INSERT INTO "PAGO_RECLAMACION" ("ID_ACCIDENTE", "NUM_POLIZA", "NUM_DE_PAGO", "monto", "fecha_pago")
                         VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP);
                         """,
-                        (data.id_accidente, data.num_poliza, data.num_de_pago, data.monto),
+                        (id_accidente, num_poliza, num_de_pago, data.monto),
                     )
-        return {"message": "Reclamación y pago guardados correctamente en PostgreSQL", "data": data}
+        return {
+            "message": "Reclamación y pago guardados correctamente en PostgreSQL",
+            "id_accidente": id_accidente,
+            "data": data,
+        }
     except psycopg.Error as e:
         raise HTTPException(status_code=400, detail=f"Error de integridad en BD: {e.diag.message_primary or str(e)}")

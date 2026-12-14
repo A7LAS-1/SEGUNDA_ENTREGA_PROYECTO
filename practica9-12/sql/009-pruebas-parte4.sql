@@ -190,4 +190,23 @@ BEGIN
 END;
 $$;
 
+\echo '>>> [4.2 - Prueba 6] Disparador BEFORE: rechazo de subtipo de vehículo incompatible (AUTOMOVIL en MOTOCICLETA)'
+DO $$
+DECLARE
+    v_rechazado BOOLEAN := FALSE;
+BEGIN
+    BEGIN
+        INSERT INTO "MOTOCICLETA" ("MATRICULA", "cilindrada_cc", "tipo_manillar")
+        VALUES ('ABC-12-34', 300, 'ESTANDAR');
+    EXCEPTION WHEN OTHERS THEN
+        v_rechazado := TRUE;
+        RAISE NOTICE 'Rechazo esperado de subtipo incompatible capturado: %', SQLERRM;
+    END;
+
+    IF NOT v_rechazado THEN
+        RAISE EXCEPTION 'FALLO 4.2.6: Se permitió insertar el AUTOMOVIL ABC-12-34 en MOTOCICLETA.';
+    END IF;
+END;
+$$;
+
 \echo '>>> TODAS LAS PRUEBAS DE LA PARTE 4 (4.2, 4.3, 4.4) PASARON CORRECTAMENTE.'
